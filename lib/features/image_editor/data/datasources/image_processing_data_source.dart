@@ -28,7 +28,7 @@ class ImageProcessingDataSource {
     }
 
     // Apply the filter
-    img.Image processedImage;
+    img.Image processedImage; 
     switch (filter) {
       case FilterType.grayscale:
         processedImage = _applyGrayscale(image);

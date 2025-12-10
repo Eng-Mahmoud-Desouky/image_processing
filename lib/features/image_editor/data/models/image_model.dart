@@ -9,7 +9,7 @@ part 'image_model.g.dart';
 @freezed
 class ImageModel with _$ImageModel {
   const ImageModel._();
-  
+
   const factory ImageModel({
     required String id,
     required String path,
@@ -19,7 +19,6 @@ class ImageModel with _$ImageModel {
     @Default([]) List<String> appliedFilters,
   }) = _ImageModel;
 
-  /// Create ImageModel from JSON
   factory ImageModel.fromJson(Map<String, dynamic> json) =>
       _$ImageModelFromJson(json);
 
@@ -47,4 +46,3 @@ class ImageModel with _$ImageModel {
     );
   }
 }
-

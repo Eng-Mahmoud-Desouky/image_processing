@@ -5,12 +5,22 @@ import 'package:image_processing/features/image_editor/presentation/providers/pr
 
 /// Main image editor screen with toolbar and image preview.
 /// Provides UI for capturing images and applying filters.
+final comparisonProvider = StateProvider<bool>((ref) => false);
+
 class EditorScreen extends ConsumerWidget {
   const EditorScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final editorState = ref.watch(imageEditorProvider);
+    final isPeeking = ref.watch(comparisonProvider);
+
+    // Determine which image to show
+    final imageToShow = isPeeking && editorState.originalImage != null
+        ? editorState.originalImage
+        : editorState.currentImage;
+
+    // Listen for messages
     final editorNotifier = ref.read(imageEditorProvider.notifier);
 
     // Show snackbar for messages
@@ -39,6 +49,51 @@ class EditorScreen extends ConsumerWidget {
         title: const Text('Image Editor'),
         backgroundColor: Theme.of(context).colorScheme.inversePrimary,
         actions: [
+          // Undo Button
+          IconButton(
+            icon: const Icon(Icons.undo),
+            onPressed: editorState.undoStack.isNotEmpty
+                ? () => editorNotifier.undo()
+                : null,
+          ),
+          // Redo Button
+          IconButton(
+            icon: const Icon(Icons.redo),
+            onPressed: editorState.redoStack.isNotEmpty
+                ? () => editorNotifier.redo()
+                : null,
+          ),
+          // Compare Button
+          Listener(
+            onPointerDown: (_) {
+              if (editorState.originalImage != null) {
+                ref.read(comparisonProvider.notifier).state = true;
+              }
+            },
+            onPointerUp: (_) {
+              ref.read(comparisonProvider.notifier).state = false;
+            },
+            onPointerCancel: (_) {
+              ref.read(comparisonProvider.notifier).state = false;
+            },
+            child: IconButton(
+              icon: const Icon(Icons.compare),
+              onPressed: () {
+                // Optional: Show a tooltip or message if clicked without holding?
+                // For now, doing nothing on click is fine, or we could toggle.
+                // But "Press and Hold" is the standard comparison interaction.
+              },
+            ),
+          ),
+          // Save Button
+          IconButton(
+            icon: const Icon(Icons.save),
+            onPressed:
+                editorState.isProcessing || editorState.currentImage == null
+                ? null
+                : () => editorNotifier.saveImage(),
+          ),
+          // Info Button
           if (editorState.currentImage != null)
             IconButton(
               icon: const Icon(Icons.info_outline),
@@ -49,7 +104,7 @@ class EditorScreen extends ConsumerWidget {
       body: Column(
         children: [
           // Image Preview Area
-          Expanded(child: _buildImagePreview(editorState)),
+          Expanded(child: _buildImagePreview(editorState, imageToShow)),
 
           // Toolbar
           if (editorState.currentImage != null)
@@ -67,7 +122,7 @@ class EditorScreen extends ConsumerWidget {
   }
 
   /// Build the image preview widget
-  Widget _buildImagePreview(editorState) {
+  Widget _buildImagePreview(editorState, imageToShow) {
     if (editorState.isProcessing) {
       return const Center(
         child: Column(
@@ -81,7 +136,8 @@ class EditorScreen extends ConsumerWidget {
       );
     }
 
-    if (editorState.currentImage == null) {
+    if (imageToShow == null) {
+      // Use imageToShow here
       return Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -165,13 +221,7 @@ class EditorScreen extends ConsumerWidget {
                   ? null
                   : () => editorNotifier.compressImage(),
             ),
-            const SizedBox(width: 8),
-            _buildToolbarButton(
-              icon: Icons.save,
-              label: 'Save',
-              onPressed: isProcessing ? null : () => editorNotifier.saveImage(),
-              color: Colors.green,
-            ),
+            // The save button was moved to the AppBar actions.
           ],
         ),
       ),
